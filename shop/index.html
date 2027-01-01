@@ -102,6 +102,14 @@
     .fields input { display: block; width: 100%; height: 50px; margin-top: 4px; padding: 0 12px; border: 2px solid #7C8B86; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; }
     .done h2 { font-size: 22px; font-weight: 800; }
     .done blockquote { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: #EAF5F0; font-weight: 600; overflow-wrap: anywhere; }
+    .film { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin-top: 12px; border-radius: 26px; background: rgba(14,38,31,.88); box-shadow: inset 0 0 0 2px #8FD9BE; color: #FFF3DC; font-size: 19px; font-weight: 700; text-decoration: none; }
+    .film:active { transform: scale(.98); }
+    /* With no form open, it sits right under the main button, on the pavement. */
+    form[hidden] + .done[hidden] + .film { position: relative; margin-top: calc(132px - 353 * var(--u)); }
+    dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: rgba(8,18,15,.96); }
+    dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; }
+    dialog video { display: block; height: 100%; max-width: 100%; aspect-ratio: 9 / 16; margin-bottom: 12px; border-radius: 12px; background: #000; }
+    dialog button { min-width: 48px; min-height: 48px; margin: 6px; padding: 0 20px; border: 0; background: none; color: #FFF3DC; font-weight: 700; }
     .link { display: grid; place-items: center; min-height: 48px; margin-top: 10px; color: #FFF3DC; font-weight: 700; text-underline-offset: 4px; text-shadow: 0 1px 4px #000; }
 
     .drop { animation: drop .75s cubic-bezier(.5,0,.9,.5) forwards; z-index: 3; }
@@ -147,9 +155,15 @@
     <button class="main" id="copy">העתקת התגובה</button>
   </div>
 
+  <a class="film" id="film" href="shop.mp4?v=3"><svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M1 1.8v14.4a1 1 0 0 0 1.5.9l12-7.2a1 1 0 0 0 0-1.8l-12-7.2A1 1 0 0 0 1 1.8z"/></svg>לצפייה בסרטון</a>
   <a class="link" href="../">לרשום את הוויתורים שלי באפליקציה</a>
   </div>
 </main>
+
+<dialog id="cinema" aria-label="הסרטון של SKIPAPP">
+  <button id="close">סגירה</button>
+  <video id="movie" controls playsinline preload="none" poster="film.webp" aria-label="סרטון של 44 שניות, עם קריינות וכתוביות בעברית"></video>
+</dialog>
 
 <script>
   // The window is the same for everyone: skips.json lists the skips people wrote
@@ -234,11 +248,23 @@
     catch (e) { getSelection().selectAllChildren($('line')); $('copy').textContent = 'הטקסט מסומן, אפשר להעתיק'; }
   };
 
+  // The film plays over the shop. Without dialog support the link simply opens the file.
+  $('film').onclick = e => {
+    if (!$('cinema').showModal) return;
+    e.preventDefault();
+    if (!$('movie').src) $('movie').src = $('film').href;
+    $('cinema').showModal();
+    $('movie').play().catch(() => {});
+  };
+  $('close').onclick = () => $('cinema').close();
+  $('cinema').onclick = e => { if (e.target === $('cinema')) $('cinema').close(); };
+  $('cinema').onclose = () => $('movie').pause();
+
   count();
   if (DEMO) {
     // An example of the whole story, for showing. It never touches the real count.
     $('demo').hidden = false;
-    $('open').hidden = true;
+    $('open').hidden = $('film').hidden = true;
     const price = { drink: 16, food: 60, shopping: 120, transport: 35, fun: 45, other: 25 };
     const next = () => {
       const s = spots.find(x => !x.gone);
